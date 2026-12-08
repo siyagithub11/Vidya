@@ -4,6 +4,6 @@
   "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
   "buildCommand": "cd ../.. && pnpm --filter @vidya/db build && pnpm --filter @vidya/site build",
   "regions": [
-    "sin1"
+        "iad1"
   ]
 }
