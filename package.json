@@ -2,7 +2,7 @@
   "name": "vidya",
   "private": true,
   "packageManager": "pnpm@10.28.0",
-  "engines": { "node": ">=22" },
+  "engines": { "node": "22.x" },
   "scripts": {
     "postinstall": "pnpm --filter @vidya/db run generate",
     "dev": "turbo run dev",
