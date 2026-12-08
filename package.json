@@ -1,0 +1,23 @@
+{
+  "name": "vidya",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "postinstall": "pnpm --filter @vidya/db run generate",
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "db:generate": "pnpm --filter @vidya/db run generate",
+    "db:migrate": "pnpm --filter @vidya/db run migrate",
+    "db:deploy": "pnpm --filter @vidya/db run migrate:deploy",
+    "db:seed": "pnpm --filter @vidya/db run seed",
+    "db:studio": "pnpm --filter @vidya/db run studio",
+    "school:create": "pnpm --filter @vidya/db run create-school"
+  },
+  "devDependencies": {
+    "turbo": "2.11.13",
+    "typescript": "5.9.3"
+  }
+}

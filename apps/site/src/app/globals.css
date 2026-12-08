@@ -1,0 +1,57 @@
+@import "tailwindcss";
+@import "@vidya/tokens/tokens.css";
+
+/* Map design-system tokens to Tailwind names: bg-surface, text-ink, border-border, bg-brand … */
+@theme inline {
+  --color-surface: var(--surface);
+  --color-raised: var(--surface-raised);
+  --color-sunken: var(--surface-sunken);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--ink-muted);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-on-brand: var(--on-brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --shadow-card: var(--shadow-card);
+}
+
+@layer base {
+  html, body { background: var(--surface); color: var(--ink); font: var(--text-body); }
+  a { color: var(--brand); }
+  a:hover { color: var(--brand-hover); }
+  :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+  button { cursor: pointer; }
+}
+@layer base {
+th { text-align: left; font-weight: 600; font-size: 13px; color: var(--ink-muted); padding: 10px 12px; background: var(--surface-sunken); white-space: nowrap; }
+td { padding: 0 12px; height: 52px; border-top: 1px solid var(--border); font-size: 15px; }
+}
+
+/* Printing a receipt: A4/A5 with a small margin, white paper, no app chrome (hidden with print:hidden). */
+@page { margin: 12mm; }
+@media print {
+  html, body { background: #fff !important; color: #000; }
+  .receipt * { color-adjust: exact; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* Wide tables scroll inside their box. `relative` keeps screen-reader-only text (position: absolute)
+   inside that box too; without it, it can stick out and make the whole phone page scroll sideways. */
+.overflow-x-auto { position: relative; }

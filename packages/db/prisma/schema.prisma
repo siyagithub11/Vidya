@@ -1,0 +1,596 @@
+// Vidya — database schema (Release 1: admin core)
+//
+// Rules every table follows (see handoff doc → Backend architecture):
+// - Every row carries school_id. Every query filters by it.
+// - Money is stored in paise as integers. ₹1,250 = 125000. Never floats.
+// - Payments are append-only. A mistake is fixed with a void + new entry, never an edit.
+// - A student gets one Enrollment row per academic session. Old sessions are closed (read-only).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ───────────────────────── Platform ─────────────────────────
+
+model School {
+  id        String  @id @default(cuid())
+  name      String
+  board     String? // CBSE, ICSE, State board
+  udise     String? // 11-digit UDISE+ code
+  phone     String?
+  email     String?
+  address   String?
+  city      String?
+  state     String?
+  pincode   String?
+  setupDone Boolean @default(false) @map("setup_done")
+
+  // Fee rules for the whole school (Fee structure screen)
+  lateFinePerWeekPaise Int      @default(0) @map("late_fine_per_week_paise") // per overdue bill
+  lateFineMaxPaise     Int      @default(0) @map("late_fine_max_paise") // cap per overdue bill
+  siblingDiscountPct   Int      @default(0) @map("sibling_discount_pct") // % off tuition when 2+ children share a parent phone
+  tcSeq                Int      @default(0) @map("tc_seq") // last TC number used
+  website              Json? // public website content (see src/site.ts); null = defaults
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  sessions        AcademicSession[]
+  siteImages      SiteImage[]
+  users           User[]
+  classes         ClassSection[]
+  students        Student[]
+  enrollments     Enrollment[]
+  feeHeads        FeeHead[]
+  feeRules        FeeRule[]
+  invoices        Invoice[]
+  payments        Payment[]
+  auditLogs       AuditLog[]
+  receiptSeries   ReceiptSeries[]
+  admissions      Admission[]
+  importBatches   ImportBatch[]
+  attendanceDays  AttendanceDay[]
+  attendanceMarks AttendanceMark[]
+  holidays        Holiday[]
+  parentAccounts  ParentAccount[]
+
+  @@map("schools")
+}
+
+enum Role {
+  OWNER
+  ADMIN // office / principal
+  ACCOUNTANT
+  TEACHER
+}
+
+model User {
+  id           String    @id @default(cuid())
+  schoolId     String    @map("school_id")
+  name         String
+  phone        String // 10 digits, no +91
+  email        String?
+  passwordHash String    @map("password_hash")
+  role         Role
+  lang         String    @default("en") // screen language: "en" or "hi"
+  active       Boolean   @default(true)
+  lastLoginAt  DateTime? @map("last_login_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  school           School          @relation(fields: [schoolId], references: [id])
+  classesAsTeacher ClassSection[]  @relation("ClassTeacher")
+  paymentsTaken    Payment[]       @relation("ReceivedBy")
+  auditLogs        AuditLog[]
+  importBatches    ImportBatch[]
+  admissions       Admission[]
+  attendanceTaken  AttendanceDay[] @relation("AttendanceMarkedBy")
+  attendanceEdited AttendanceDay[] @relation("AttendanceUpdatedBy")
+  holidaysAdded    Holiday[]
+  tcsIssued        Student[]       @relation("TcIssuedBy")
+  parentLoginsMade ParentAccount[]
+
+  @@unique([schoolId, phone])
+  @@index([schoolId, role])
+  @@map("users")
+}
+
+model AuditLog {
+  id       String   @id @default(cuid())
+  schoolId String   @map("school_id")
+  actorId  String?  @map("actor_id")
+  action   String // e.g. "auth.login", "payment.create", "student.update"
+  entity   String // e.g. "Student"
+  entityId String?  @map("entity_id")
+  summary  String // human sentence shown in the Audit log screen
+  before   Json?
+  after    Json?
+  ip       String?
+  at       DateTime @default(now())
+
+  school School @relation(fields: [schoolId], references: [id])
+  actor  User?  @relation(fields: [actorId], references: [id])
+
+  @@index([schoolId, at(sort: Desc)])
+  @@index([schoolId, entity, entityId])
+  @@map("audit_logs")
+}
+
+// ───────────────────────── School ─────────────────────────
+
+enum SessionStatus {
+  OPEN
+  CLOSED // read-only: no edits allowed to anything in this session
+}
+
+model AcademicSession {
+  id            String        @id @default(cuid())
+  schoolId      String        @map("school_id")
+  name          String // "2026-27"
+  startsOn      DateTime      @map("starts_on") @db.Date
+  endsOn        DateTime      @map("ends_on") @db.Date
+  status        SessionStatus @default(OPEN)
+  isCurrent     Boolean       @default(false) @map("is_current")
+  billedThrough String?       @map("billed_through") // last month bills were made for, e.g. 2026-12
+  createdAt     DateTime      @default(now()) @map("created_at")
+
+  school         School          @relation(fields: [schoolId], references: [id])
+  classes        ClassSection[]
+  enrollments    Enrollment[]
+  feeRules       FeeRule[]
+  invoices       Invoice[]
+  receiptSeries  ReceiptSeries[]
+  attendanceDays AttendanceDay[]
+  holidays       Holiday[]
+  admissions     Admission[]
+
+  @@unique([schoolId, name])
+  @@map("academic_sessions")
+}
+
+model ClassSection {
+  id             String  @id @default(cuid())
+  schoolId       String  @map("school_id")
+  sessionId      String  @map("session_id")
+  grade          String // "Nursery", "LKG", "UKG", "1" … "12"
+  section        String // "A", "B" …
+  sortOrder      Int     @map("sort_order")
+  classTeacherId String? @map("class_teacher_id")
+
+  school         School          @relation(fields: [schoolId], references: [id])
+  session        AcademicSession @relation(fields: [sessionId], references: [id])
+  classTeacher   User?           @relation("ClassTeacher", fields: [classTeacherId], references: [id])
+  enrollments    Enrollment[]
+  attendanceDays AttendanceDay[]
+
+  @@unique([sessionId, grade, section])
+  @@index([schoolId, sessionId])
+  @@map("class_sections")
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum StudentStatus {
+  ACTIVE
+  LEFT // TC issued or left school
+}
+
+model Student {
+  id            String        @id @default(cuid())
+  schoolId      String        @map("school_id")
+  admissionNo   String        @map("admission_no")
+  name          String
+  dob           DateTime?     @db.Date
+  gender        Gender?
+  guardianName  String?       @map("guardian_name")
+  guardianPhone String?       @map("guardian_phone")
+  address       String?
+  rte           Boolean       @default(false) // RTE 25% quota seat: no fees except transport
+  transport     Boolean       @default(false) // uses the school bus: billed Transport heads
+  status        StudentStatus @default(ACTIVE)
+  admittedOn    DateTime?     @map("admitted_on") @db.Date
+  leftOn        DateTime?     @map("left_on") @db.Date
+  leftReason    String?       @map("left_reason") // e.g. "Family moved to Pune"
+  conduct       String? // printed on the TC, e.g. "Good"
+  tcNo          String?       @map("tc_no") // TC/2026-27/0001 once a TC is issued
+  tcIssuedOn    DateTime?     @map("tc_issued_on") @db.Date
+  tcIssuedById  String?       @map("tc_issued_by_id")
+  tcDuesPaise   Int?          @map("tc_dues_paise") // fees pending when the TC was issued (owner override)
+  tcOverride    String?       @map("tc_override") // owner's reason for issuing with fees pending
+  importBatchId String?       @map("import_batch_id")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  school      School           @relation(fields: [schoolId], references: [id])
+  importBatch ImportBatch?     @relation(fields: [importBatchId], references: [id])
+  enrollments Enrollment[]
+  invoices    Invoice[]
+  payments    Payment[]
+  admission   Admission?
+  attendance  AttendanceMark[]
+  tcIssuedBy  User?            @relation("TcIssuedBy", fields: [tcIssuedById], references: [id])
+
+  @@unique([schoolId, admissionNo])
+  @@unique([schoolId, tcNo])
+  @@index([schoolId, name])
+  @@index([schoolId, guardianPhone])
+  @@map("students")
+}
+
+// One Excel import. Students keep a link to it so the whole import can be undone for 7 days.
+model ImportBatch {
+  id        String    @id @default(cuid())
+  schoolId  String    @map("school_id")
+  actorId   String    @map("actor_id")
+  fileName  String    @map("file_name")
+  rows      Int // rows in the file
+  imported  Int // students created
+  createdAt DateTime  @default(now()) @map("created_at")
+  undoneAt  DateTime? @map("undone_at")
+
+  school   School    @relation(fields: [schoolId], references: [id])
+  actor    User      @relation(fields: [actorId], references: [id])
+  students Student[]
+
+  @@index([schoolId, createdAt(sort: Desc)])
+  @@map("import_batches")
+}
+
+// One row per student per session. History = all Enrollment rows of a student.
+model Enrollment {
+  id             String @id @default(cuid())
+  schoolId       String @map("school_id")
+  studentId      String @map("student_id")
+  sessionId      String @map("session_id")
+  classSectionId String @map("class_section_id")
+  rollNo         Int?   @map("roll_no")
+
+  school       School           @relation(fields: [schoolId], references: [id])
+  student      Student          @relation(fields: [studentId], references: [id])
+  session      AcademicSession  @relation(fields: [sessionId], references: [id])
+  classSection ClassSection     @relation(fields: [classSectionId], references: [id])
+  attendance   AttendanceMark[]
+
+  @@unique([studentId, sessionId])
+  @@index([schoolId, sessionId, classSectionId])
+  @@map("enrollments")
+}
+
+// ───────────────────────── Fees ─────────────────────────
+
+enum FeeFrequency {
+  MONTHLY
+  QUARTERLY
+  ANNUAL
+  ONE_TIME
+}
+
+enum FeeHeadKind {
+  CHARGE // a fee the parent pays
+  CONCESSION // a discount line (negative amount on the bill)
+  FINE // late fine
+}
+
+model FeeHead {
+  id            String       @id @default(cuid())
+  schoolId      String       @map("school_id")
+  name          String // "Tuition", "Transport", "Exam", "Admission"
+  frequency     FeeFrequency
+  kind          FeeHeadKind  @default(CHARGE)
+  transportOnly Boolean      @default(false) @map("transport_only") // billed only to bus users
+  isTuition     Boolean      @default(false) @map("is_tuition") // sibling discount applies to this head
+  sortOrder     Int          @default(0) @map("sort_order")
+  active        Boolean      @default(true)
+
+  school       School        @relation(fields: [schoolId], references: [id])
+  rules        FeeRule[]
+  invoiceLines InvoiceLine[]
+
+  @@unique([schoolId, name])
+  @@map("fee_heads")
+}
+
+// How much a fee head costs for one grade in one session.
+model FeeRule {
+  id          String @id @default(cuid())
+  schoolId    String @map("school_id")
+  sessionId   String @map("session_id")
+  feeHeadId   String @map("fee_head_id")
+  grade       String
+  amountPaise Int    @map("amount_paise")
+  dueDay      Int    @default(10) @map("due_day") // day of month the fee is due
+
+  school  School          @relation(fields: [schoolId], references: [id])
+  session AcademicSession @relation(fields: [sessionId], references: [id])
+  feeHead FeeHead         @relation(fields: [feeHeadId], references: [id])
+
+  @@unique([sessionId, feeHeadId, grade])
+  @@map("fee_rules")
+}
+
+enum InvoiceStatus {
+  DUE
+  PARTLY_PAID
+  PAID
+  WAIVED
+}
+
+model Invoice {
+  id               String        @id @default(cuid())
+  schoolId         String        @map("school_id")
+  sessionId        String        @map("session_id")
+  studentId        String        @map("student_id")
+  period           String // "2026-04" = the bill for April 2026. Late fines: fine-<receipt no>
+  totalPaise       Int           @map("total_paise")
+  paidPaise        Int           @default(0) @map("paid_paise")
+  status           InvoiceStatus @default(DUE)
+  dueOn            DateTime      @map("due_on") @db.Date
+  // Late fine already charged (or waived) for this bill, so the same fine is never charged twice.
+  fineSettledPaise Int           @default(0) @map("fine_settled_paise")
+  // For a late-fine bill: the fee bill it is the fine of.
+  fineOfId         String?       @map("fine_of_id")
+  createdAt        DateTime      @default(now()) @map("created_at")
+
+  school      School              @relation(fields: [schoolId], references: [id])
+  session     AcademicSession     @relation(fields: [sessionId], references: [id])
+  student     Student             @relation(fields: [studentId], references: [id])
+  lines       InvoiceLine[]
+  allocations PaymentAllocation[]
+  fineOf      Invoice?            @relation("FineOf", fields: [fineOfId], references: [id])
+  fines       Invoice[]           @relation("FineOf")
+
+  @@unique([studentId, sessionId, period])
+  @@index([schoolId, status, dueOn])
+  @@map("invoices")
+}
+
+model InvoiceLine {
+  id          String @id @default(cuid())
+  invoiceId   String @map("invoice_id")
+  feeHeadId   String @map("fee_head_id")
+  amountPaise Int    @map("amount_paise") // negative for a concession line
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  feeHead FeeHead @relation(fields: [feeHeadId], references: [id])
+
+  @@map("invoice_lines")
+}
+
+enum PaymentMode {
+  CASH
+  UPI
+  CHEQUE
+  CARD
+  BANK_TRANSFER
+  ONLINE
+}
+
+// Append-only. Never UPDATE amount or DELETE. Use voidedAt + a new payment.
+model Payment {
+  id             String      @id @default(cuid())
+  schoolId       String      @map("school_id")
+  studentId      String      @map("student_id")
+  receiptNo      String      @map("receipt_no")
+  amountPaise    Int         @map("amount_paise")
+  mode           PaymentMode
+  reference      String? // UPI ref / cheque no.
+  receivedAt     DateTime    @default(now()) @map("received_at")
+  receivedById   String      @map("received_by_id")
+  idempotencyKey String      @map("idempotency_key")
+  voidedAt       DateTime?   @map("voided_at")
+  voidReason     String?     @map("void_reason")
+  voidedById     String?     @map("voided_by_id")
+  fineWaived     Boolean     @default(false) @map("fine_waived")
+
+  school      School              @relation(fields: [schoolId], references: [id])
+  student     Student             @relation(fields: [studentId], references: [id])
+  receivedBy  User                @relation("ReceivedBy", fields: [receivedById], references: [id])
+  allocations PaymentAllocation[]
+
+  @@unique([schoolId, receiptNo])
+  @@unique([schoolId, idempotencyKey])
+  @@index([schoolId, receivedAt])
+  @@index([studentId])
+  @@map("payments")
+}
+
+model PaymentAllocation {
+  id          String @id @default(cuid())
+  paymentId   String @map("payment_id")
+  invoiceId   String @map("invoice_id")
+  amountPaise Int    @map("amount_paise")
+
+  payment Payment @relation(fields: [paymentId], references: [id])
+  invoice Invoice @relation(fields: [invoiceId], references: [id])
+
+  @@map("payment_allocations")
+}
+
+// Gap-free receipt numbers per school per session: R/2026-27/000001
+model ReceiptSeries {
+  id        String @id @default(cuid())
+  schoolId  String @map("school_id")
+  sessionId String @map("session_id")
+  prefix    String @default("R")
+  next      Int    @default(1)
+
+  school  School          @relation(fields: [schoolId], references: [id])
+  session AcademicSession @relation(fields: [sessionId], references: [id])
+
+  @@unique([schoolId, sessionId])
+  @@map("receipt_series")
+}
+
+enum AdmissionStatus {
+  ENQUIRY // parent asked
+  VISIT // school visit booked
+  FORM // form filled, documents being collected
+  ADMITTED // became a Student (studentId set)
+  NOT_JOINING // closed without admission
+}
+
+/// One family's admission journey for one child: enquiry → visit → form → admitted.
+model Admission {
+  id             String          @id @default(cuid())
+  schoolId       String          @map("school_id")
+  sessionId      String          @map("session_id")
+  childName      String          @map("child_name")
+  dob            DateTime?       @db.Date
+  gender         Gender?
+  grade          String // class applied for: "Nursery" … "12"
+  rte            Boolean         @default(false) // seat from the state RTE lottery
+  transport      Boolean         @default(false)
+  guardianName   String?         @map("guardian_name") // father / guardian
+  motherName     String?         @map("mother_name")
+  phone          String
+  address        String?
+  previousSchool String?         @map("previous_school")
+  source         String? // walk-in, phone, referral, website, other
+  notes          String?
+  status         AdmissionStatus @default(ENQUIRY)
+  visitOn        DateTime?       @map("visit_on") @db.Date
+  documents      Json            @default("{}") // { birth: true, address: true, photo: false, aadhaar: false }
+  closedReason   String?         @map("closed_reason")
+  studentId      String?         @unique @map("student_id")
+  createdById    String          @map("created_by_id")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+  // Last time someone moved it or called the family. Used for "not called in 2 days".
+  touchedAt      DateTime        @default(now()) @map("touched_at")
+
+  school    School          @relation(fields: [schoolId], references: [id])
+  session   AcademicSession @relation(fields: [sessionId], references: [id])
+  student   Student?        @relation(fields: [studentId], references: [id])
+  createdBy User            @relation(fields: [createdById], references: [id])
+
+  @@index([schoolId, sessionId, status])
+  @@index([schoolId, phone])
+  @@map("admissions")
+}
+
+// ───────────────────────── Attendance ─────────────────────────
+
+// LEAVE = "Absent – informed" (the parent told the school). Counts as absent in the %.
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  LEAVE
+}
+
+// One row per class per school day, made when attendance is taken. Keeps the counts and who took it.
+model AttendanceDay {
+  id             String   @id @default(cuid())
+  schoolId       String   @map("school_id")
+  sessionId      String   @map("session_id")
+  classSectionId String   @map("class_section_id")
+  date           DateTime @db.Date
+  presentCount   Int      @map("present_count") // PRESENT + LATE
+  absentCount    Int      @map("absent_count") // ABSENT + LEAVE
+  lateCount      Int      @default(0) @map("late_count")
+  leaveCount     Int      @default(0) @map("leave_count")
+  markedById     String   @map("marked_by_id")
+  markedAt       DateTime @default(now()) @map("marked_at")
+  updatedById    String?  @map("updated_by_id")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  school       School           @relation(fields: [schoolId], references: [id])
+  session      AcademicSession  @relation(fields: [sessionId], references: [id])
+  classSection ClassSection     @relation(fields: [classSectionId], references: [id])
+  markedBy     User             @relation("AttendanceMarkedBy", fields: [markedById], references: [id])
+  updatedBy    User?            @relation("AttendanceUpdatedBy", fields: [updatedById], references: [id])
+  marks        AttendanceMark[]
+
+  @@unique([classSectionId, date])
+  @@index([schoolId, date])
+  @@map("attendance_days")
+}
+
+// One student on one day.
+model AttendanceMark {
+  id           String           @id @default(cuid())
+  schoolId     String           @map("school_id")
+  dayId        String           @map("day_id")
+  enrollmentId String           @map("enrollment_id")
+  studentId    String           @map("student_id")
+  date         DateTime         @db.Date
+  status       AttendanceStatus
+
+  school     School        @relation(fields: [schoolId], references: [id])
+  day        AttendanceDay @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  enrollment Enrollment    @relation(fields: [enrollmentId], references: [id])
+  student    Student       @relation(fields: [studentId], references: [id])
+
+  @@unique([dayId, enrollmentId])
+  @@index([schoolId, date, status])
+  @@index([studentId, date])
+  @@map("attendance_marks")
+}
+
+// Days the school is closed (besides Sundays). No attendance is taken on them.
+model Holiday {
+  id          String   @id @default(cuid())
+  schoolId    String   @map("school_id")
+  sessionId   String   @map("session_id")
+  date        DateTime @db.Date
+  name        String
+  createdById String   @map("created_by_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  school    School          @relation(fields: [schoolId], references: [id])
+  session   AcademicSession @relation(fields: [sessionId], references: [id])
+  createdBy User            @relation(fields: [createdById], references: [id])
+
+  @@unique([schoolId, date])
+  @@map("holidays")
+}
+
+/// Login for a parent. A parent sees every student of this school whose guardian phone is this phone,
+/// so changing a student's parent phone moves access with it. Separate from staff `User`s on purpose:
+/// a teacher whose child studies here has both, with different passwords and screens.
+model ParentAccount {
+  id           String    @id @default(cuid())
+  schoolId     String    @map("school_id")
+  phone        String // 10 digits, same form as Student.guardianPhone
+  passwordHash String    @map("password_hash")
+  mustChange   Boolean   @default(true) @map("must_change") // temporary password from the office: change at first login
+  active       Boolean   @default(true)
+  lang         String    @default("hi") // screen language: "en" or "hi"
+  lastLoginAt  DateTime? @map("last_login_at")
+  createdById  String    @map("created_by_id")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  school    School @relation(fields: [schoolId], references: [id])
+  createdBy User   @relation(fields: [createdById], references: [id])
+
+  @@unique([schoolId, phone])
+  @@index([phone])
+  @@map("parent_accounts")
+}
+
+// Photos for the public website. Kept in the database so the daily database backup covers them.
+// The browser shrinks each photo (max 1600px, JPEG) before upload, so a row is ~100–400 KB.
+model SiteImage {
+  id        String   @id @default(cuid())
+  schoolId  String   @map("school_id")
+  mime      String
+  data      Bytes
+  width     Int
+  height    Int
+  createdAt DateTime @default(now()) @map("created_at")
+
+  school School @relation(fields: [schoolId], references: [id])
+
+  @@index([schoolId])
+  @@map("site_images")
+}

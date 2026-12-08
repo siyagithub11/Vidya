@@ -1,0 +1,152 @@
+// Hindi for API messages (errors, validation) shown through lib/api.ts.
+// Exact text here; messages with names, numbers or dates go in apiPatterns (first match wins).
+export const api: Record<string, string> = {
+  // School website
+  'A photo is missing. Upload it again.': 'एक फ़ोटो नहीं मिली। उसे फिर से अपलोड करें।',
+  'Enquiries are closed right now. Please call the school.': 'अभी पूछताछ बंद है। कृपया स्कूल को कॉल करें।',
+  'Photo not found': 'फ़ोटो नहीं मिली',
+  'The website can keep 200 photos. Remove some from the gallery first.': 'वेबसाइट पर 200 फ़ोटो तक रख सकते हैं। पहले गैलरी से कुछ हटाएँ।',
+  'This photo is too big. Use one under 1.5 MB.': 'यह फ़ोटो बहुत बड़ी है। 1.5 MB से छोटी फ़ोटो लगाएँ।',
+  'Too many checks. Please try again later.': 'बहुत बार जाँच हो चुकी है। थोड़ी देर बाद फिर कोशिश करें।',
+  'Too many enquiries from here. Please call the school instead.': 'यहाँ से बहुत पूछताछ हो चुकी है। कृपया स्कूल को कॉल करें।',
+  'Use a JPG, PNG or WebP photo': 'JPG, PNG या WebP फ़ोटो लगाएँ',
+  'Pick a date for every notice': 'हर सूचना की तारीख चुनें',
+  'Use an https:// link': 'https:// वाला लिंक लगाएँ',
+  'Please leave this empty': 'कृपया इसे खाली छोड़ें',
+  'Enter the student’s first name': 'विद्यार्थी का पहला नाम लिखें',
+  'Every notice needs a title': 'हर सूचना का शीर्षक चाहिए',
+  'Write the child’s name': 'बच्चे का नाम लिखें',
+  'Write your name': 'अपना नाम लिखें',
+  'Enter the TC number': 'TC नंबर लिखें',
+  // Login and access
+  'Phone number or password is wrong': 'फ़ोन नंबर या पासवर्ड गलत है',
+  'Too many wrong tries. Please wait 15 minutes.': 'बहुत बार गलत कोशिश हुई। 15 मिनट रुककर फिर कोशिश करें।',
+  'This account is not active': 'यह लॉगिन बंद है',
+  'Please log in': 'कृपया लॉग इन करें',
+  'Your login has expired. Please log in again.': 'आपका लॉगिन समय खत्म हो गया। फिर से लॉग इन करें।',
+  'You do not have access to this': 'आपको इसकी अनुमति नहीं है',
+  'Please try again': 'कृपया फिर से कोशिश करें',
+  'Current password is wrong': 'अभी वाला पासवर्ड गलत है',
+  'Enter your password': 'पासवर्ड लिखें',
+  'Use at least 8 characters': 'कम से कम 8 अक्षर रखें',
+  'Enter a 10-digit mobile number': '10 अंकों का मोबाइल नंबर लिखें',
+  'Please check the highlighted fields': 'लाल निशान वाले खाने देख लें',
+
+  // Not found
+  'Admission not found': 'प्रवेश नहीं मिला',
+  'Class not found': 'कक्षा नहीं मिली',
+  'Fee head not found': 'फ़ीस का नाम नहीं मिला',
+  'Holiday not found': 'अवकाश नहीं मिला',
+  'Import not found': 'इम्पोर्ट नहीं मिला',
+  'Receipt not found': 'रसीद नहीं मिली',
+  'Staff member not found': 'स्टाफ़ सदस्य नहीं मिला',
+  'Student not found': 'विद्यार्थी नहीं मिला',
+
+  // Staff
+  'A school has one owner': 'एक स्कूल का एक ही मालिक होता है',
+  'A school has one owner. Add this person as Admin.': 'एक स्कूल का एक ही मालिक होता है। इन्हें एडमिन के रूप में जोड़ें।',
+  'Only the owner can change the owner password': 'मालिक का पासवर्ड सिर्फ़ मालिक बदल सकते हैं',
+  'The owner account cannot be changed here': 'मालिक का खाता यहाँ नहीं बदला जा सकता',
+  'This phone number already has a Vidya account': 'इस फ़ोन नंबर का Vidya खाता पहले से है',
+  'You cannot remove yourself': 'आप खुद को नहीं हटा सकते',
+  'Pick a staff member who can log in': 'ऐसा स्टाफ़ चुनें जिसका लॉगिन है',
+  'A class teacher must have the Teacher or Office role': 'कक्षा अध्यापक की भूमिका शिक्षक या ऑफ़िस होनी चाहिए',
+  'Enter the full name': 'पूरा नाम लिखें',
+
+  // Setup
+  'Add at least one class (step 2)': 'कम से कम एक कक्षा जोड़ें (चरण 2)',
+  'Add the session and classes first (step 2)': 'पहले सत्र और कक्षाएँ जोड़ें (चरण 2)',
+  'No academic session yet. Finish step 2 of the setup wizard first.': 'अभी कोई सत्र नहीं है। पहले सेटअप विज़ार्ड का चरण 2 पूरा करें।',
+  'The session must end after it starts': 'सत्र शुरू होने के बाद ही खत्म हो सकता है',
+  'A class can have at most 300 students': 'एक कक्षा में ज़्यादा से ज़्यादा 300 विद्यार्थी हो सकते हैं',
+  'PIN code has 6 digits': 'पिन कोड 6 अंकों का होता है',
+  'UDISE+ code has 11 digits': 'UDISE+ कोड 11 अंकों का होता है',
+  'Use a date like 2026-04-01': 'तारीख़ 2026-04-01 जैसी लिखें',
+
+  // Students and import
+  'Pick a class from this session': 'इस सत्र की कक्षा चुनें',
+  'Pick a class': 'कक्षा चुनें',
+  'Pick the section': 'सेक्शन चुनें',
+  'Pick a date': 'तारीख़ चुनें',
+  'Pick a month': 'महीना चुनें',
+  'Write the child’s full name': 'बच्चे का पूरा नाम लिखें',
+  'The file has no rows': 'फ़ाइल में कोई पंक्ति नहीं है',
+  'No row is ready to import. Fix the rows and try again.': 'कोई पंक्ति इम्पोर्ट के लिए तैयार नहीं है। पंक्तियाँ ठीक करके फिर कोशिश करें।',
+  'This import was already undone': 'यह इम्पोर्ट पहले ही वापस हो चुका है',
+  'Fees are already billed or paid for some of these students, so this import cannot be undone.': 'इनमें से कुछ विद्यार्थियों के बिल बन चुके हैं या फ़ीस जमा हो चुकी है, इसलिए यह इम्पोर्ट वापस नहीं हो सकता।',
+  'Attendance is already taken for some of these students, so this import cannot be undone.': 'इनमें से कुछ विद्यार्थियों की हाज़िरी ली जा चुकी है, इसलिए यह इम्पोर्ट वापस नहीं हो सकता।',
+  'Roll numbers start at 1': 'रोल नंबर 1 से शुरू होते हैं',
+  'The class list changed. Reload the page.': 'कक्षा की सूची बदल गई है। पेज फिर से खोलें।',
+
+  // Leaving / TC
+  'The leaving date cannot be in the future.': 'स्कूल छोड़ने की तारीख़ आगे की नहीं हो सकती।',
+  'No TC has been issued for this student.': 'इस विद्यार्थी का TC अभी जारी नहीं हुआ है।',
+  'Write the conduct, e.g. Good': 'आचरण लिखें, जैसे अच्छा',
+  'Write the reason, e.g. Family moved to Pune': 'कारण लिखें, जैसे परिवार पुणे चला गया',
+
+  // Fees
+  'Enter the amount received': 'मिली हुई राशि लिखें',
+  'Enter the cheque number': 'चेक नंबर लिखें',
+  'Cannot be negative': 'माइनस में नहीं हो सकता',
+  'At least 0': 'कम से कम 0',
+  'Give the fee a name': 'फ़ीस का नाम लिखें',
+  'Pick a day from 1 to 28': '1 से 28 के बीच का दिन चुनें',
+  'Only the owner or office can waive a late fine': 'लेट फ़ाइन सिर्फ़ मालिक या ऑफ़िस माफ़ कर सकते हैं',
+  'This receipt is already cancelled': 'यह रसीद पहले ही रद्द हो चुकी है',
+  'This student has no dues': 'इस विद्यार्थी का कोई बकाया नहीं है',
+  'Write why this receipt is cancelled': 'लिखें कि यह रसीद क्यों रद्द की जा रही है',
+
+  // Admissions
+  'Add the date of birth before admitting': 'प्रवेश से पहले जन्म तिथि जोड़ें',
+  'This child is already admitted': 'इस बच्चे का प्रवेश हो चुका है',
+  'This child is already admitted. Change details on the student’s profile.': 'इस बच्चे का प्रवेश हो चुका है। जानकारी विद्यार्थी की प्रोफ़ाइल में बदलें।',
+  'Write why the family is not joining': 'लिखें कि परिवार क्यों नहीं आ रहा',
+
+  // Attendance
+  'Attendance cannot be taken for a future day.': 'आगे के दिन की हाज़िरी नहीं ली जा सकती।',
+  'Only the class teacher or the office can open this class.': 'यह कक्षा सिर्फ़ कक्षा अध्यापक या ऑफ़िस खोल सकते हैं।',
+  'Only the class teacher or the office can take attendance for this class.': 'इस कक्षा की हाज़िरी सिर्फ़ कक्षा अध्यापक या ऑफ़िस ले सकते हैं।',
+  'Only today can be changed by the teacher. Ask the office to change an earlier day.': 'शिक्षक सिर्फ़ आज की हाज़िरी बदल सकते हैं। पहले के दिन के लिए ऑफ़िस से कहें।',
+  'This session is closed. Attendance can only be seen.': 'यह सत्र बंद है। हाज़िरी सिर्फ़ देखी जा सकती है।',
+  'A student is in the list twice. Reload the page.': 'सूची में एक विद्यार्थी दो बार है। पेज फिर से खोलें।',
+  'The class list changed (a student joined or left). Reload the page and mark again.': 'कक्षा की सूची बदल गई है (कोई विद्यार्थी जुड़ा या गया)। पेज फिर से खोलें और दोबारा हाज़िरी लगाएँ।',
+  'This date is outside the current session.': 'यह तारीख़ इस सत्र से बाहर है।',
+  'Sundays are already holidays.': 'रविवार पहले से अवकाश है।',
+  'Enter a name, e.g. Diwali': 'नाम लिखें, जैसे दीवाली',
+
+  // Reports
+  'The "to" date is before the "from" date.': '"तक" वाली तारीख़ "से" वाली तारीख़ से पहले है।',
+  'Pick at most one year at a time.': 'एक बार में ज़्यादा से ज़्यादा एक साल चुनें।',
+};
+
+const sessionClosed = (name: string) => `सत्र ${name} बंद है। इसमें कुछ नहीं बदला जा सकता।`;
+
+export const apiPatterns: [RegExp, (...m: string[]) => string][] = [
+  [/^Session (.+) is closed\. Nothing in it can be changed\.$/, sessionClosed],
+  [/^School closed: (.+)\.$/, (why) => `स्कूल बंद: ${why === 'Sunday' ? 'रविवार' : why}।`],
+  [/^(.+) already saved attendance for (.+) at (.+)\. Save yours instead\?$/, (who, cls, at) => `${who} ने ${at} पर ${cls} की हाज़िरी सेव कर दी है। क्या आपकी वाली सेव करें?`],
+  [/^Roll numbers? (.+) (?:is|are) given twice\.$/, (n) => `रोल नंबर ${n} दो बार दिया गया है।`],
+  [/^Roll number (.+) belongs to a student who left\. Use another number\.$/, (n) => `रोल नंबर ${n} स्कूल छोड़ चुके विद्यार्थी का है। दूसरा नंबर दें।`],
+  [/^TC locked — (₹[\d,.]+) fees pending\. Collect the fees, or ask the owner to issue it with a reason\.$/, (amt) => `TC रुका है — ${amt} फ़ीस बकाया है। फ़ीस जमा करें, या मालिक से कारण लिखकर TC जारी करवाएँ।`],
+  [/^(₹[\d,.]+) is pending for (.+)\. Write why the TC is issued anyway \(at least 10 letters\)\.$/, (amt, name) => `${name} की ${amt} फ़ीस बकाया है। लिखें कि फिर भी TC क्यों जारी किया जा रहा है (कम से कम 10 अक्षर)।`],
+  [/^TC (.+) was issued, so (.+) cannot simply rejoin\. Add a new admission instead\.$/, (tc, name) => `TC ${tc} जारी हो चुका है, इसलिए ${name} सीधे वापस नहीं आ सकते। नया प्रवेश करें।`],
+  [/^TC (.+) was already issued\.$/, (tc) => `TC ${tc} पहले ही जारी हो चुका है।`],
+  [/^Mark (.+) as left first\.$/, (name) => `पहले ${name} को "स्कूल छोड़ दिया" में डालें।`],
+  [/^Session (.+) is already made\.$/, (n) => `सत्र ${n} पहले ही बन चुका है।`],
+  [/^Session (.+) already exists\.$/, (n) => `सत्र ${n} पहले से है।`],
+  [/^Plan every class first: (.+)\.$/, (l) => `पहले हर कक्षा तय करें: ${l}।`],
+  [/^Session (.+) can start on or after (.+)\.$/, (n, d) => `सत्र ${n} ${d} को या उसके बाद शुरू हो सकता है।`],
+  [/^Session (.+) has already started\.$/, (n) => `सत्र ${n} पहले ही शुरू हो चुका है।`],
+  [/^(.+) has left the school\.$/, (name) => `${name} स्कूल छोड़ चुके हैं।`],
+  [/^(.+) has already left the school\.$/, (name) => `${name} पहले ही स्कूल छोड़ चुके हैं।`],
+  [/^(.+) is already active\.$/, (name) => `${name} पहले से स्कूल में पढ़ रहे हैं।`],
+  [/^(.+) joined on (.+)\. The leaving date must be after that\.$/, (name, d) => `${name} ${d} को आए थे। छोड़ने की तारीख़ उसके बाद की होनी चाहिए।`],
+  [/^(.+) is already a holiday \((.+)\)\.$/, (d, name) => `${d} पहले से अवकाश है (${name})।`],
+  [/^A fee head called “(.+)” already exists$/, (name) => `“${name}” नाम की फ़ीस पहले से है`],
+  [/^Admission number (.+) is already used$/, (n) => `प्रवेश संख्या ${n} पहले से इस्तेमाल हो चुकी है`],
+  [/^Imports can be undone for (\d+) days only\. Remove students one by one instead\.$/, (n) => `इम्पोर्ट सिर्फ़ ${n} दिन तक वापस हो सकता है। अब विद्यार्थियों को एक-एक करके हटाएँ।`],
+  [/^Pick a month inside session (.+)$/, (s) => `सत्र ${s} के अंदर का महीना चुनें`],
+  [/^Pick a section of (.+), or change the class applied for$/, (g) => `${g} का सेक्शन चुनें, या जिस कक्षा के लिए आवेदन है उसे बदलें`],
+  [/^That is more than the dues of (₹[\d,.]+)\. Advance payments come later\.$/, (amt) => `यह बकाया ${amt} से ज़्यादा है। एडवांस फ़ीस की सुविधा बाद में आएगी।`],
+  [/^(.+) with this parent phone is already a student \(adm\. no\. (.+)\)$/, (name, n) => `इस अभिभावक फ़ोन के साथ ${name} पहले से विद्यार्थी है (प्रवेश सं. ${n})`],
+];
